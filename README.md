@@ -91,7 +91,9 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Show frozen days in `status` (when any), `status --json` (`frozen_days`) and the Markdown export (`Frozen` column)
 - [x] `selfdev unfreeze` to undo a freeze
 - [x] List habits not yet checked in today (`selfdev due`)
-- [ ] Unit tests for the data-migration path of old data files
+- [x] Tests for the data-migration path of old data files (`tests/test_migration.py`)
+- [ ] Friendly error (instead of a traceback) when the data file is corrupt or not valid JSON
+- [ ] Keep a `.bak` copy of the data file before each write
 - [x] Habit-name completion for names containing spaces or slashes
 
 ## License
