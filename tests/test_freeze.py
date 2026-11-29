@@ -184,3 +184,44 @@ def test_cli_unfreeze(tmp_path, capsys):
     assert run(tmp_path, "unfreeze", "code", "--date", "nope") == 2
     assert "--date must look like" in capsys.readouterr().err
     assert run(tmp_path, "unfreeze", "ghost") == 2
+
+
+def _frozen_cli(tmp_path):
+    run(tmp_path, "check", "code", today=date(2026, 1, 8))
+    run(tmp_path, "freeze", "code", "--date", "2026-01-09")
+    run(tmp_path, "check", "code")  # 01-10
+
+
+def test_status_shows_frozen_only_when_present(tmp_path, capsys):
+    run(tmp_path, "check", "plain")
+    _frozen_cli(tmp_path)
+    capsys.readouterr()
+    run(tmp_path, "status")
+    out = capsys.readouterr().out
+    assert "code: current 2 / best 2 / total 2 / frozen 1" in out
+    assert "plain: current 1 / best 1 / total 1\n" in out  # no frozen suffix without freezes
+
+
+def test_status_json_lists_frozen_days(tmp_path, capsys):
+    import json
+
+    _frozen_cli(tmp_path)
+    capsys.readouterr()
+    run(tmp_path, "status", "--json")
+    assert json.loads(capsys.readouterr().out)["code"] == {
+        "current": 2,
+        "best": 2,
+        "total": 2,
+        "frozen_days": ["2026-01-09"],
+    }
+
+
+def test_markdown_export_has_frozen_column(tmp_path, capsys):
+    run(tmp_path, "check", "plain")
+    _frozen_cli(tmp_path)
+    capsys.readouterr()
+    run(tmp_path, "export")
+    out = capsys.readouterr().out
+    assert "| Habit | Current | Best | Total | Frozen |" in out
+    assert "| code | 2 | 2 | 2 | 1 |" in out
+    assert "| plain | 1 | 1 | 1 | 0 |" in out

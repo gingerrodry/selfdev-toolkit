@@ -183,6 +183,7 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
                 "current": habits.current_streak(days, today, habits.frozen_days(data, name)),
                 "best": habits.longest_streak(days, habits.frozen_days(data, name)),
                 "total": len(days),
+                "frozen_days": habits.frozen_days(data, name),
             }
             for name, days in sorted(shown.items())
         }
@@ -196,7 +197,8 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             cur = habits.current_streak(days, today, frozen)
             best = habits.longest_streak(days, frozen)
             mark = " [archived]" if name in data["archived"] else ""
-            print(f"{name}: current {cur} / best {best} / total {len(days)}{mark}")
+            icy = f" / frozen {len(frozen)}" if frozen else ""
+            print(f"{name}: current {cur} / best {best} / total {len(days)}{icy}{mark}")
     elif args.cmd == "target":
         try:
             habits.set_target(data, args.habit, args.per_week)

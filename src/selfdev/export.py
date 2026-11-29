@@ -11,11 +11,12 @@ def to_markdown(data: Data, today: date) -> str:
     lines = [f"# selfdev report ({today.isoformat()})", "", "## Habits", ""]
     active = habits.active_habits(data)
     if active:
-        lines += ["| Habit | Current | Best | Total |", "|---|---|---|---|"]
+        lines += ["| Habit | Current | Best | Total | Frozen |", "|---|---|---|---|---|"]
         for name, days in sorted(active.items()):
+            frozen = habits.frozen_days(data, name)
             lines.append(
-                f"| {name} | {habits.current_streak(days, today, habits.frozen_days(data, name))} "
-                f"| {habits.longest_streak(days, habits.frozen_days(data, name))} | {len(days)} |"
+                f"| {name} | {habits.current_streak(days, today, frozen)} "
+                f"| {habits.longest_streak(days, frozen)} | {len(days)} | {len(frozen)} |"
             )
     else:
         lines.append("_No habits yet._")

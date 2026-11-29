@@ -88,7 +88,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Undo a check-in (`selfdev uncheck`)
 - [x] Edit or delete a note (`selfdev note-edit`, `selfdev note-rm`)
 - [x] Streak freeze (`selfdev freeze`)
-- [ ] Show frozen days in `status --json` and the Markdown export
+- [x] Show frozen days in `status` (when any), `status --json` (`frozen_days`) and the Markdown export (`Frozen` column)
 - [x] `selfdev unfreeze` to undo a freeze
 - [x] List habits not yet checked in today (`selfdev due`)
 - [ ] Unit tests for the data-migration path of old data files

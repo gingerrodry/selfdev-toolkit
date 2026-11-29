@@ -76,7 +76,7 @@ def test_status_json(tmp_path, capsys):
     capsys.readouterr()
     run(tmp_path, "status", "--json")
     assert json.loads(capsys.readouterr().out) == {
-        "日本語": {"current": 1, "best": 1, "total": 1}
+        "日本語": {"current": 1, "best": 1, "total": 1, "frozen_days": []}
     }
 
 
