@@ -90,7 +90,12 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
     if args.cmd == "completion":
         print(completion.generate(parser, args.shell), end="")
         return 0
-    data = store.load(path)
+    try:
+        data = store.load(path)
+    except store.DataFileError as err:
+        print(f"error: {err}", file=sys.stderr)
+        print("The file was left untouched. Fix it by hand or move it aside.", file=sys.stderr)
+        return 2
 
     if args.cmd == "_habits":
         for name in sorted(data["habits"]):

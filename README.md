@@ -49,7 +49,7 @@ selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 
 Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). Limitation (bash/zsh): a global `--data` before the subcommand shifts the word positions, so complete without it. The bash script is tested in real bash and the fish script in real fish; zsh relies on its bash-compatibility layer and is not tested.
 
-Data lives in `~/.selfdev/data.json`. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
+Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON or the wrong structure), commands stop with a clear error and exit code 2 and never overwrite it, so you can fix it by hand. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
 
 ## Design
 
@@ -92,7 +92,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] `selfdev unfreeze` to undo a freeze
 - [x] List habits not yet checked in today (`selfdev due`)
 - [x] Tests for the data-migration path of old data files (`tests/test_migration.py`)
-- [ ] Friendly error (instead of a traceback) when the data file is corrupt or not valid JSON
+- [x] Friendly error (instead of a traceback) when the data file is corrupt or not valid JSON
 - [ ] Keep a `.bak` copy of the data file before each write
 - [x] Habit-name completion for names containing spaces or slashes
 
