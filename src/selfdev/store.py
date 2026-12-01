@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -62,8 +63,32 @@ def load(path: Path) -> Data:
     return data
 
 
+def backup_path(path: Path) -> Path:
+    """Where the copy of the previous version lives: data.json -> data.json.bak."""
+    return path.with_name(path.name + ".bak")
+
+
+def _backup(path: Path) -> None:
+    """Copy the current file aside (best effort) before it is replaced.
+
+    The backup is a safety net, so a failure here must never stop the real save: being
+    unable to record a check-in is worse than lacking a backup.
+    """
+    if not path.exists():
+        return
+    bak = backup_path(path)
+    tmp = bak.with_name(bak.name + ".tmp")
+    try:
+        shutil.copy2(path, tmp)
+        tmp.replace(bak)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+
+
 def save(path: Path, data: Data) -> None:
+    """Write the data file atomically, keeping the previous version as `<name>.bak`."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    _backup(path)
     tmp = path.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
