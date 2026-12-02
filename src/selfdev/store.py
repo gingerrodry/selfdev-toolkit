@@ -93,3 +93,35 @@ def save(path: Path, data: Data) -> None:
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
     tmp.replace(path)
+
+
+def restore(path: Path) -> Path:
+    """Bring back the `.bak` copy as the data file and return the backup's path.
+
+    The backup is validated first, so a bad backup never replaces a good file. The
+    version being replaced becomes the new backup, which makes restoring reversible:
+    running it twice swaps the two versions back. Works even if the data file itself is
+    corrupt or missing, which is when it is needed most.
+
+    Raises DataFileError if there is no backup or the backup is unusable; nothing is
+    modified in that case.
+    """
+    bak = backup_path(path)
+    if not bak.exists():
+        raise DataFileError(f"no backup found at {bak}")
+    load(bak)  # raises DataFileError if the backup itself is unusable
+    path.parent.mkdir(parents=True, exist_ok=True)
+    previous = bak.with_name(bak.name + ".swap")
+    incoming = path.with_name(path.name + ".restoring")
+    try:
+        had_current = path.exists()
+        if had_current:
+            shutil.copy2(path, previous)
+        shutil.copy2(bak, incoming)
+        incoming.replace(path)
+        if had_current:
+            previous.replace(bak)
+    finally:
+        incoming.unlink(missing_ok=True)
+        previous.unlink(missing_ok=True)
+    return bak

@@ -12,7 +12,8 @@ DAY = date(2026, 1, 10)
 # every public subcommand (update when adding a command)
 PUBLIC_COMMANDS = {
     "archive", "check", "completion", "due", "export", "freeze", "import", "monthly",
-    "note", "note-edit", "note-rm", "notes", "remove", "rename", "status", "target",
+    "note", "note-edit", "note-rm", "notes", "remove", "rename", "restore", "status",
+    "target",
     "unarchive", "uncheck", "unfreeze", "weekly",
 }  # fmt: skip
 

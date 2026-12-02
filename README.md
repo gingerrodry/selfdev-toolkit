@@ -17,6 +17,7 @@ selfdev check coding            # check in a habit for today
 selfdev due                     # habits not yet checked in today, with streaks at risk (--json too)
 selfdev freeze coding           # protect a missed day (--date YYYY-MM-DD; max 2 per habit per month)
 selfdev unfreeze coding         # undo a freeze (gives the monthly slot back)
+selfdev restore                 # bring back the .bak copy of the data file (run again to undo)
 selfdev uncheck coding          # undo today's check-in (--date YYYY-MM-DD for another day)
 selfdev status                  # current / best streak and totals
 selfdev status --json          # machine-readable (also: weekly --json)
@@ -49,7 +50,7 @@ selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 
 Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). Limitation (bash/zsh): a global `--data` before the subcommand shifts the word positions, so complete without it. The bash script is tested in real bash and the fish script in real fish; zsh relies on its bash-compatibility layer and is not tested.
 
-Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON or the wrong structure), commands stop with a clear error and exit code 2 and never overwrite it, so you can fix it by hand. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `cp ~/.selfdev/data.json.bak ~/.selfdev/data.json`. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
+Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON or the wrong structure), commands stop with a clear error and exit code 2 and never overwrite it, so you can fix it by hand. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `selfdev restore`. Restoring swaps the two versions (the one it replaces becomes the new backup), so running it again undoes the restore; it also works when the data file itself is corrupt or missing, and refuses to use a backup that is itself unusable. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
 
 ## Design
 
@@ -94,7 +95,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Tests for the data-migration path of old data files (`tests/test_migration.py`)
 - [x] Friendly error (instead of a traceback) when the data file is corrupt or not valid JSON
 - [x] Keep a `.bak` copy of the data file before each write
-- [ ] `selfdev restore` to bring back the `.bak` copy without using `cp`
+- [x] `selfdev restore` to bring back the `.bak` copy without using `cp`
 - [ ] Shell completion for `--data` file paths
 - [ ] Publish to PyPI (build metadata, release workflow)
 - [x] Habit-name completion for names containing spaces or slashes

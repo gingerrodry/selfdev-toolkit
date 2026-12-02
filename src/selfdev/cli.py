@@ -73,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument(
         "-f", "--format", choices=["md", "csv"], default="md", help="md report or csv check-ins"
     )
+    sub.add_parser("restore", help="bring back the .bak copy of the data file")
     cp = sub.add_parser("completion", help="print a shell completion script")
     cp.add_argument("shell", choices=["bash", "zsh", "fish"])
     sub.add_parser("_habits", help=argparse.SUPPRESS)  # used by the completion scripts
@@ -89,6 +90,19 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
 
     if args.cmd == "completion":
         print(completion.generate(parser, args.shell), end="")
+        return 0
+    if args.cmd == "restore":  # must work even when the data file itself is corrupt
+        try:
+            bak = store.restore(path)
+        except store.DataFileError as err:
+            print(f"error: {err}", file=sys.stderr)
+            print("Nothing was changed.", file=sys.stderr)
+            return 2
+        except OSError as err:
+            print(f"error: could not restore: {err.strerror}", file=sys.stderr)
+            return 2
+        print(f"Restored {path} from {bak}.")
+        print("The version it replaced is now the backup; run restore again to undo.")
         return 0
     try:
         data = store.load(path)
