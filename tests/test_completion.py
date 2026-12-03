@@ -33,7 +33,7 @@ HABIT_COMMANDS = {
 
 def test_generate_lists_public_commands_only():
     script = completion.generate(build_parser(), "bash")
-    offered = set(script.split('compgen -W "')[1].split('"')[0].split())
+    offered = set(script.split('compgen -W "')[2].split('"')[0].split())
     assert offered == PUBLIC_COMMANDS  # hidden commands such as _habits are not offered
     assert "status) opts=\"--json --all\"" in script
     habit_line = next(ln for ln in script.splitlines() if ln.strip().endswith(")") and "|" in ln)
@@ -131,3 +131,43 @@ def test_fish_script_parses(tmp_path):
     script = tmp_path / "selfdev.fish"
     script.write_text(completion.generate(build_parser(), "fish"), encoding="utf-8")
     subprocess.run(["fish", "--no-execute", str(script)], check=True)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
+def test_data_option_completes_paths_and_is_passed_to_habit_lookup(tmp_path):
+    script = tmp_path / "comp.sh"
+    script.write_text(completion.generate(build_parser(), "bash"), encoding="utf-8")
+    stub = tmp_path / "selfdev"
+    # the stub echoes the arguments it receives, so we can see that --data is forwarded
+    stub.write_text('#!/bin/sh\nprintf "%s\\n" "$*"\n', encoding="utf-8")
+    stub.chmod(0o755)
+    (tmp_path / "files").mkdir()
+    (tmp_path / "files" / "mydata.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "files" / "sub").mkdir()
+
+    def complete(words: list[str], index: int) -> list[str]:
+        arr = " ".join(f"'{w}'" for w in words)
+        cmd = (
+            f"export PATH={tmp_path}:$PATH; cd {tmp_path}; source {script}; "
+            f"COMP_WORDS=({arr}); COMP_CWORD={index}; _selfdev; "
+            'printf "%s\\n" "${COMPREPLY[@]}"'
+        )
+        out = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, check=True)
+        return [line for line in out.stdout.splitlines() if line]
+
+    assert complete(["selfdev", "--data", "files/my"], 2) == ["files/mydata.json"]
+    assert complete(["selfdev", "--data", "files/s"], 2) == ["files/sub/"]
+    # subcommand and options are still found after --data FILE
+    assert complete(["selfdev", "--data", "x.json", "wee"], 3) == ["weekly"]
+    assert complete(["selfdev", "--data", "x.json", "status", "--j"], 4) == ["--json"]
+    assert complete(["selfdev", "--da"], 1) == ["--data"]
+    assert complete(["selfdev", "--data", "x.json", ""], 3)[0] == "archive"
+    # the habit lookup receives the same --data file (stub prints its arguments)
+    words = ["selfdev", "--data", "x.json", "check", ""]
+    assert complete(words, 4) == ["--data\\ x.json\\ _habits"]
+    assert complete(["selfdev", "check", ""], 2) == ["_habits"]
+
+
+def test_fish_data_option_offers_files():
+    script = completion.generate(build_parser(), "fish")
+    assert "complete -c selfdev -l data -r -d" in script

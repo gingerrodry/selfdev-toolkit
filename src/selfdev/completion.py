@@ -42,6 +42,12 @@ def _generate_fish(
 ) -> str:
     helps = _subcommand_help(parser)
     lines = ["complete -c selfdev -f"]
+    for action in parser._actions:
+        if action.option_strings and "-h" not in action.option_strings and action.nargs != 0:
+            flags = " ".join(f"-l {o[2:]}" for o in action.option_strings if o.startswith("--"))
+            kind = " -r" if action.type is Path else " -x"
+            desc = f" -d {_fish_quote(action.help)}" if action.help else ""
+            lines.append(f"complete -c selfdev {flags}{kind}{desc}")
     for name in sorted(subs):
         lines.append(
             f"complete -c selfdev -n __fish_use_subcommand -a {name} -d {_fish_quote(helps[name])}"
@@ -89,12 +95,40 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
     )
     habit_cmds = "|".join(sorted(n for n, s in subs.items() if _takes_habit(s)))
     prelude = "autoload -U +X bashcompinit && bashcompinit\n" if shell == "zsh" else ""
+    global_opts = " ".join(
+        o for a in parser._actions for o in a.option_strings if o not in ("-h", "--help")
+    )
     return f"""{prelude}_selfdev() {{
-  local cur cmd opts
+  local cur cmd opts names data="" i pos=0
   cur="${{COMP_WORDS[COMP_CWORD]}}"
-  cmd="${{COMP_WORDS[1]}}"
-  if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=($(compgen -W "{names}" -- "$cur"))
+  # value of --data: offer file names (directories get a trailing slash)
+  if [ "$COMP_CWORD" -ge 2 ] && [ "${{COMP_WORDS[COMP_CWORD-1]}}" = "--data" ]; then
+    local IFS=$'\\n'
+    COMPREPLY=($(compgen -f -- "$cur"))
+    for i in "${{!COMPREPLY[@]}}"; do
+      [ -d "${{COMPREPLY[$i]}}" ] && COMPREPLY[$i]="${{COMPREPLY[$i]}}/"
+      COMPREPLY[$i]=$(printf '%q' "${{COMPREPLY[$i]}}")
+    done
+    compopt -o nospace 2>/dev/null
+    return
+  fi
+  # the subcommand is the first word that is not a global option (or its value)
+  for ((i = 1; i < COMP_CWORD; i++)); do
+    if [ "${{COMP_WORDS[i]}}" = "--data" ]; then
+      data="${{COMP_WORDS[i+1]}}"
+      i=$((i + 1))
+    elif [[ "${{COMP_WORDS[i]}}" != -* ]]; then
+      cmd="${{COMP_WORDS[i]}}"
+      pos=$i
+      break
+    fi
+  done
+  if [ -z "$cmd" ]; then
+    if [[ "$cur" == -* ]]; then
+      COMPREPLY=($(compgen -W "{global_opts}" -- "$cur"))
+    else
+      COMPREPLY=($(compgen -W "{names}" -- "$cur"))
+    fi
     return
   fi
   if [[ "$cur" == -* ]]; then
@@ -106,10 +140,11 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
   fi
   case "$cmd" in
     {habit_cmds})
-      if [ "$COMP_CWORD" -eq 2 ]; then
-        local IFS=$'\\n' i
+      if [ "$COMP_CWORD" -eq $((pos + 1)) ]; then
+        local IFS=$'\\n'
         cur="${{cur//\\\\/}}"
-        COMPREPLY=($(compgen -W "$(selfdev _habits 2>/dev/null)" -- "$cur"))
+        names="$(selfdev ${{data:+--data "$data"}} _habits 2>/dev/null)"
+        COMPREPLY=($(compgen -W "$names" -- "$cur"))
         for i in "${{!COMPREPLY[@]}}"; do
           COMPREPLY[$i]=$(printf '%q' "${{COMPREPLY[$i]}}")
         done

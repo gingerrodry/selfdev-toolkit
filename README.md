@@ -48,7 +48,7 @@ echo 'eval "$(selfdev completion zsh)"' >> ~/.zshrc     # zsh
 selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 ```
 
-Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). Limitation (bash/zsh): a global `--data` before the subcommand shifts the word positions, so complete without it. The bash script is tested in real bash and the fish script in real fish; zsh relies on its bash-compatibility layer and is not tested.
+Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). `--data FILE` completes file paths, and habit names are looked up in that same file when `--data` precedes the subcommand. The bash script is tested in real bash and the fish script in real fish; zsh relies on its bash-compatibility layer and is not tested.
 
 Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON or the wrong structure), commands stop with a clear error and exit code 2 and never overwrite it, so you can fix it by hand. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `selfdev restore`. Restoring swaps the two versions (the one it replaces becomes the new backup), so running it again undoes the restore; it also works when the data file itself is corrupt or missing, and refuses to use a backup that is itself unusable. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
 
@@ -96,7 +96,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Friendly error (instead of a traceback) when the data file is corrupt or not valid JSON
 - [x] Keep a `.bak` copy of the data file before each write
 - [x] `selfdev restore` to bring back the `.bak` copy without using `cp`
-- [ ] Shell completion for `--data` file paths
+- [x] Shell completion for `--data` file paths
 - [ ] Publish to PyPI (build metadata, release workflow)
 - [x] Habit-name completion for names containing spaces or slashes
 
