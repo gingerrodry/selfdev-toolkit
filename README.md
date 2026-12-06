@@ -97,8 +97,12 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Keep a `.bak` copy of the data file before each write
 - [x] `selfdev restore` to bring back the `.bak` copy without using `cp`
 - [x] Shell completion for `--data` file paths
-- [ ] Publish to PyPI (build metadata, release workflow)
+- [x] PyPI publish preparation: metadata, single-sourced version, trusted-publishing release workflow (not published yet; needs the owner's PyPI setup)
 - [x] Habit-name completion for names containing spaces or slashes
+
+## Releasing (owner only)
+
+`.github/workflows/release.yml` builds, checks (`twine check --strict`) and publishes to PyPI when a GitHub Release is published. It uses PyPI trusted publishing, so no token is stored. One-time setup: add this repository and workflow as a trusted publisher on PyPI and create a `pypi` environment on GitHub. Bump `__version__` in `src/selfdev/__init__.py` before each release.
 
 ## License
 
