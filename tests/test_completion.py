@@ -107,7 +107,7 @@ def test_fish_script_has_commands_options_and_habit_lookup():
     script = completion.generate(build_parser(), "fish")
     assert script.startswith("complete -c selfdev -f\n")
     # subcommands carry their real help text, and hidden ones are not offered
-    assert "-a check -d 'check in a habit for today'" in script
+    assert "-a check -d 'check in a habit (default: today)'" in script
     assert "-a _habits" not in script
     # options: long/short flags, value-taking (-r) vs boolean flags, and choices
     assert "from export' -s f -l format -x -a 'md csv'" in script  # no file names offered

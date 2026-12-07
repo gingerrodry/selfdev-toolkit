@@ -14,6 +14,7 @@ pip install -e ".[dev]"
 
 ```bash
 selfdev check coding            # check in a habit for today
+selfdev check coding --date 2026-11-20   # backfill a forgotten day
 selfdev due                     # habits not yet checked in today, with streaks at risk (--json too)
 selfdev freeze coding           # protect a missed day (--date YYYY-MM-DD; max 2 per habit per month)
 selfdev unfreeze coding         # undo a freeze (gives the monthly slot back)
@@ -99,6 +100,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Shell completion for `--data` file paths
 - [x] PyPI publish preparation: metadata, single-sourced version, trusted-publishing release workflow (not published yet; needs the owner's PyPI setup)
 - [x] Habit-name completion for names containing spaces or slashes
+- [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 
 ## Releasing (owner only)
 

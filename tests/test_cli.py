@@ -219,3 +219,26 @@ def test_note_edit_and_rm_errors(tmp_path, capsys):
     assert "must not be empty" in capsys.readouterr().err
     run(tmp_path, "notes")
     assert "only" in capsys.readouterr().out  # unchanged
+
+
+def test_check_backfills_a_past_day(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    main(["--data", d, "check", "run", "--date", "2026-11-20"], today=date(2026, 11, 22))
+    assert "for 2026-11-20" in capsys.readouterr().out
+    again = main(["--data", d, "check", "run", "--date", "2026-11-20"], today=date(2026, 11, 22))
+    assert again == 0
+    assert "already checked in on 2026-11-20" in capsys.readouterr().out
+    main(["--data", d, "check", "run", "--date", "2026-11-21"], today=date(2026, 11, 22))
+    main(["--data", d, "check", "run"], today=date(2026, 11, 22))
+    out = capsys.readouterr().out
+    assert "Streak: 3 day(s)" in out  # the backfilled days join today's streak
+
+
+def test_check_rejects_future_and_malformed_dates(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    today = date(2026, 11, 22)
+    assert main(["--data", d, "check", "run", "--date", "2026-11-23"], today=today) == 2
+    assert "future" in capsys.readouterr().err
+    assert main(["--data", d, "check", "run", "--date", "nope"], today=today) == 2
+    assert "--date must look like" in capsys.readouterr().err
+    assert not (tmp_path / "d.json").exists()

@@ -17,8 +17,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--data", type=Path, help="data file (default: ~/.selfdev/data.json)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("check", help="check in a habit for today")
+    c = sub.add_parser("check", help="check in a habit (default: today)")
     c.add_argument("habit")
+    c.add_argument("--date", help="backfill a past day, YYYY-MM-DD (default: today)")
     u = sub.add_parser("uncheck", help="undo a check-in (default: today)")
     u.add_argument("habit")
     u.add_argument("--date", help="day to undo, YYYY-MM-DD (default: today)")
@@ -121,14 +122,24 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        if habits.check_in(data, args.habit, today):
+        try:
+            day = date.fromisoformat(args.date) if args.date else today
+        except ValueError:
+            print("error: --date must look like 2026-11-22", file=sys.stderr)
+            return 2
+        if day > today:
+            print("error: --date cannot be in the future", file=sys.stderr)
+            return 2
+        when = "today" if day == today else day.isoformat()
+        already = "today" if day == today else f"on {when}"
+        if habits.check_in(data, args.habit, day):
             store.save(path, data)
             streak = habits.current_streak(
                 data["habits"][args.habit], today, habits.frozen_days(data, args.habit)
             )
-            print(f"Checked in '{args.habit}'. Streak: {streak} day(s)")
+            print(f"Checked in '{args.habit}' for {when}. Streak: {streak} day(s)")
         else:
-            print(f"'{args.habit}' is already checked in today.")
+            print(f"'{args.habit}' is already checked in {already}.")
     elif args.cmd == "due":
         due = habits.due_today(data, today)
         if args.json:
