@@ -251,3 +251,14 @@ def filter_by_tag(notes: list[dict[str, Any]], tag: str) -> list[dict[str, Any]]
     if not wanted:
         return []
     return [n for n in notes if wanted[0] in n.get("tags", [])]
+
+
+def history_strip(data: Data, name: str, today: date, days: int = 30) -> str:
+    """One character per day, oldest first, ending today: '#' checked, '*' frozen, '.' missed."""
+    checked = set(data["habits"].get(name, []))
+    frozen = set(frozen_days(data, name))
+    chars: list[str] = []
+    for offset in range(days - 1, -1, -1):
+        iso = (today - timedelta(days=offset)).isoformat()
+        chars.append("#" if iso in checked else "*" if iso in frozen else ".")
+    return "".join(chars)

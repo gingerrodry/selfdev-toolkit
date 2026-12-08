@@ -55,6 +55,10 @@ def build_parser() -> argparse.ArgumentParser:
     wk = sub.add_parser("weekly", help="show check-ins for the last 7 days")
     wk.add_argument("--json", action="store_true", help="machine-readable output")
 
+    hi = sub.add_parser("history", help="show a day-by-day strip for one habit")
+    hi.add_argument("habit")
+    hi.add_argument("-n", "--days", type=int, default=30, help="number of days (default: 30)")
+
     n = sub.add_parser("note", help="add a learning note")
     n.add_argument("text")
     n.add_argument("-t", "--tag", action="append", default=[], help="tag (repeatable)")
@@ -272,6 +276,16 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             print(f"{name}: {count}/{total} ({pct}%)")
         notes = [n for n in data["notes"] if n["date"].startswith(f"{year:04d}-{month:02d}-")]
         print(f"Notes: {len(notes)}")
+    elif args.cmd == "history":
+        if args.habit not in data["habits"]:
+            print(f"error: no such habit '{args.habit}'", file=sys.stderr)
+            return 2
+        if not 1 <= args.days <= 366:
+            print("error: --days must be between 1 and 366", file=sys.stderr)
+            return 2
+        strip = habits.history_strip(data, args.habit, today, args.days)
+        print(f"{args.habit}: {strip}")
+        print(f"{strip.count('#')} checked, {strip.count('*')} frozen in {args.days} day(s)")
     elif args.cmd == "weekly" and args.json:
         summary = habits.weekly_summary(data, today)
         out = {

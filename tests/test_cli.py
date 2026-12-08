@@ -242,3 +242,25 @@ def test_check_rejects_future_and_malformed_dates(tmp_path, capsys):
     assert main(["--data", d, "check", "run", "--date", "nope"], today=today) == 2
     assert "--date must look like" in capsys.readouterr().err
     assert not (tmp_path / "d.json").exists()
+
+
+def test_history_strip_shows_checked_frozen_and_missed(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    today = date(2026, 11, 22)
+    main(["--data", d, "check", "run", "--date", "2026-11-20"], today=today)
+    main(["--data", d, "check", "run"], today=today)
+    main(["--data", d, "freeze", "run", "--date", "2026-11-21"], today=today)
+    capsys.readouterr()
+    assert main(["--data", d, "history", "run", "-n", "5"], today=today) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "run: ..#*#"
+    assert out[1] == "2 checked, 1 frozen in 5 day(s)"
+
+
+def test_history_errors(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    assert main(["--data", d, "history", "nope"], today=DAY) == 2
+    assert "no such habit" in capsys.readouterr().err
+    main(["--data", d, "check", "run"], today=DAY)
+    assert main(["--data", d, "history", "run", "-n", "0"], today=DAY) == 2
+    assert "--days" in capsys.readouterr().err
