@@ -28,6 +28,7 @@ selfdev notes                   # list learning notes
 selfdev notes -s argparse       # search notes (case-insensitive)
 selfdev notes -t python         # only notes with a tag
 selfdev notes -n                # show note numbers
+selfdev notes --since 2026-11-01 --until 2026-11-30   # notes in a date range
 selfdev note-edit 2 "new text"  # change a note (date and tags are kept)
 selfdev note-rm 2               # delete a note (numbers are positions in the full list)
 selfdev weekly                  # check-ins over the last 7 days
@@ -103,6 +104,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] Filter notes by date range (`selfdev notes --since/--until`)
 
 ## Releasing (owner only)
 

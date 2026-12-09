@@ -264,3 +264,22 @@ def test_history_errors(tmp_path, capsys):
     main(["--data", d, "check", "run"], today=DAY)
     assert main(["--data", d, "history", "run", "-n", "0"], today=DAY) == 2
     assert "--days" in capsys.readouterr().err
+
+
+def test_notes_since_until(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    for day, text in [(5, "old"), (10, "mid"), (15, "new")]:
+        main(["--data", d, "note", text], today=date(2026, 1, day))
+    capsys.readouterr()
+
+    def listed(*opts: str) -> list[str]:
+        main(["--data", d, "notes", *opts], today=date(2026, 1, 20))
+        lines = capsys.readouterr().out.splitlines()
+        return [ln.split("  ")[1] for ln in lines if ln != "No matching notes."]
+
+    assert listed("--since", "2026-01-10") == ["mid", "new"]
+    assert listed("--until", "2026-01-10") == ["old", "mid"]
+    assert listed("--since", "2026-01-10", "--until", "2026-01-10") == ["mid"]
+    assert listed("--since", "2026-02-01") == []  # prints "No matching notes."
+    assert main(["--data", d, "notes", "--since", "x"], today=DAY) == 2
+    assert "must look like" in capsys.readouterr().err

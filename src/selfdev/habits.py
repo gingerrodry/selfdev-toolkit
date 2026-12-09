@@ -253,6 +253,21 @@ def filter_by_tag(notes: list[dict[str, Any]], tag: str) -> list[dict[str, Any]]
     return [n for n in notes if wanted[0] in n.get("tags", [])]
 
 
+def filter_by_dates(
+    notes: list[dict[str, Any]], since: date | None = None, until: date | None = None
+) -> list[dict[str, Any]]:
+    """Notes dated within [since, until] (either bound optional, both inclusive)."""
+    result = []
+    for n in notes:
+        day = date.fromisoformat(n["date"])
+        if since is not None and day < since:
+            continue
+        if until is not None and day > until:
+            continue
+        result.append(n)
+    return result
+
+
 def history_strip(data: Data, name: str, today: date, days: int = 30) -> str:
     """One character per day, oldest first, ending today: '#' checked, '*' frozen, '.' missed."""
     checked = set(data["habits"].get(name, []))

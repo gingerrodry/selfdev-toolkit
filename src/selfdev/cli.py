@@ -66,6 +66,8 @@ def build_parser() -> argparse.ArgumentParser:
     ns = sub.add_parser("notes", help="list learning notes")
     ns.add_argument("-s", "--search", help="only notes containing this text (case-insensitive)")
     ns.add_argument("-t", "--tag", help="only notes with this tag")
+    ns.add_argument("--since", help="only notes on or after this day, YYYY-MM-DD")
+    ns.add_argument("--until", help="only notes on or before this day, YYYY-MM-DD")
     ns.add_argument("-n", "--numbers", action="store_true", help="show note numbers")
     ne = sub.add_parser("note-edit", help="change the text of a note (see notes -n)")
     ne.add_argument("number", type=int)
@@ -336,7 +338,15 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
         shown = habits.search_notes(data, args.search) if args.search else data["notes"]
         if args.tag:
             shown = habits.filter_by_tag(shown, args.tag)
-        if (args.search or args.tag) and not shown:
+        try:
+            since = date.fromisoformat(args.since) if args.since else None
+            until = date.fromisoformat(args.until) if args.until else None
+        except ValueError:
+            print("error: --since/--until must look like 2026-11-22", file=sys.stderr)
+            return 2
+        if since or until:
+            shown = habits.filter_by_dates(shown, since, until)
+        if (args.search or args.tag or since or until) and not shown:
             print("No matching notes.")
         numbers = {id(n): i for i, n in enumerate(data["notes"], start=1)}
         for item in shown:
