@@ -36,7 +36,7 @@ def test_generate_lists_public_commands_only():
     script = completion.generate(build_parser(), "bash")
     offered = set(script.split('compgen -W "')[2].split('"')[0].split())
     assert offered == PUBLIC_COMMANDS  # hidden commands such as _habits are not offered
-    assert "status) opts=\"--json --all\"" in script
+    assert "status) opts=\"--json --all --sort\"" in script
     habit_line = next(ln for ln in script.splitlines() if ln.strip().endswith(")") and "|" in ln)
     assert set(habit_line.strip().rstrip(")").split("|")) == HABIT_COMMANDS
 

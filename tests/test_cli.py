@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from selfdev.cli import main
@@ -283,3 +284,25 @@ def test_notes_since_until(tmp_path, capsys):
     assert listed("--since", "2026-02-01") == []  # prints "No matching notes."
     assert main(["--data", d, "notes", "--since", "x"], today=DAY) == 2
     assert "must look like" in capsys.readouterr().err
+
+
+def test_status_sort_orders_by_figure_then_name(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    today = date(2026, 11, 22)
+    for day in ("2026-11-20", "2026-11-21", "2026-11-22"):
+        main(["--data", d, "check", "beta", "--date", day], today=today)
+    for day in ("2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-22"):
+        main(["--data", d, "check", "alpha", "--date", day], today=today)
+    main(["--data", d, "check", "gamma", "--date", "2026-11-22"], today=today)
+    capsys.readouterr()
+
+    def order(sort: str) -> list[str]:
+        main(["--data", d, "status", "--sort", sort], today=today)
+        return [ln.split(":")[0] for ln in capsys.readouterr().out.splitlines()]
+
+    assert order("name") == ["alpha", "beta", "gamma"]
+    assert order("current") == ["beta", "alpha", "gamma"]  # 3, then 1/1 tie by name
+    assert order("best") == ["alpha", "beta", "gamma"]  # 4, 3, 1
+    assert order("total") == ["alpha", "beta", "gamma"]  # 5, 3, 1
+    main(["--data", d, "status", "--json", "--sort", "current"], today=today)
+    assert list(json.loads(capsys.readouterr().out)) == ["beta", "alpha", "gamma"]

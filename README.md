@@ -22,6 +22,7 @@ selfdev unfreeze coding         # undo a freeze (gives the monthly slot back)
 selfdev restore                 # bring back the .bak copy of the data file (run again to undo)
 selfdev uncheck coding          # undo today's check-in (--date YYYY-MM-DD for another day)
 selfdev status                  # current / best streak and totals
+selfdev status --sort current   # order by current streak (also: best, total)
 selfdev status --json          # machine-readable (also: weekly --json)
 selfdev note "learned argparse subcommands" -t python -t cli
 selfdev notes                   # list learning notes
@@ -104,6 +105,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] Sort `status` by streak/total (`selfdev status --sort current|best|total`)
 - [x] Filter notes by date range (`selfdev notes --since/--until`)
 
 ## Releasing (owner only)

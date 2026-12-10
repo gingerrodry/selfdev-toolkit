@@ -38,6 +38,12 @@ def build_parser() -> argparse.ArgumentParser:
     st = sub.add_parser("status", help="show streaks for all habits")
     st.add_argument("--json", action="store_true", help="machine-readable output")
     st.add_argument("--all", action="store_true", help="include archived habits")
+    st.add_argument(
+        "--sort",
+        choices=["name", "current", "best", "total"],
+        default="name",
+        help="order habits by name (default) or by largest current/best/total first",
+    )
     ar = sub.add_parser("archive", help="hide a habit from reports (history is kept)")
     ar.add_argument("habit")
     ua = sub.add_parser("unarchive", help="bring an archived habit back")
@@ -87,6 +93,26 @@ def build_parser() -> argparse.ArgumentParser:
     im = sub.add_parser("import", help="import check-ins from a CSV (habit,date)")
     im.add_argument("file", type=Path)
     return p
+
+
+def _sorted_habits(
+    data: store.Data, shown: dict[str, list[str]], today: date, key: str
+) -> list[tuple[str, list[str]]]:
+    """Habits by name, or by the chosen figure (largest first, ties by name)."""
+    items = sorted(shown.items())
+    if key == "name":
+        return items
+
+    def figure(item: tuple[str, list[str]]) -> int:
+        name, days = item
+        frozen = habits.frozen_days(data, name)
+        if key == "current":
+            return habits.current_streak(days, today, frozen)
+        if key == "best":
+            return habits.longest_streak(days, frozen)
+        return len(days)
+
+    return sorted(items, key=lambda item: -figure(item))  # stable: ties stay by name
 
 
 def main(argv: list[str] | None = None, today: date | None = None) -> int:
@@ -221,14 +247,14 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
                 "total": len(days),
                 "frozen_days": habits.frozen_days(data, name),
             }
-            for name, days in sorted(shown.items())
+            for name, days in _sorted_habits(data, shown, today, args.sort)
         }
         print(json.dumps(out, ensure_ascii=False, indent=2))
     elif args.cmd == "status":
         shown = data["habits"] if args.all else habits.active_habits(data)
         if not shown:
             print("No habits yet. Try: selfdev check coding")
-        for name, days in sorted(shown.items()):
+        for name, days in _sorted_habits(data, shown, today, args.sort):
             frozen = habits.frozen_days(data, name)
             cur = habits.current_streak(days, today, frozen)
             best = habits.longest_streak(days, frozen)
