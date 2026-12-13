@@ -74,6 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
     ns.add_argument("-t", "--tag", help="only notes with this tag")
     ns.add_argument("--since", help="only notes on or after this day, YYYY-MM-DD")
     ns.add_argument("--until", help="only notes on or before this day, YYYY-MM-DD")
+    ns.add_argument("--json", action="store_true", help="machine-readable output")
     ns.add_argument("-n", "--numbers", action="store_true", help="show note numbers")
     ne = sub.add_parser("note-edit", help="change the text of a note (see notes -n)")
     ne.add_argument("number", type=int)
@@ -372,9 +373,21 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             return 2
         if since or until:
             shown = habits.filter_by_dates(shown, since, until)
+        numbers = {id(n): i for i, n in enumerate(data["notes"], start=1)}
+        if args.json:
+            payload = [
+                {
+                    "number": numbers[id(n)],
+                    "date": n["date"],
+                    "text": n["text"],
+                    "tags": n.get("tags", []),
+                }
+                for n in shown
+            ]
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 0
         if (args.search or args.tag or since or until) and not shown:
             print("No matching notes.")
-        numbers = {id(n): i for i, n in enumerate(data["notes"], start=1)}
         for item in shown:
             suffix = "".join(f" #{t}" for t in item.get("tags", []))
             prefix = f"{numbers[id(item)]:>3}. " if args.numbers else ""

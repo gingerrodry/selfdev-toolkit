@@ -306,3 +306,18 @@ def test_status_sort_orders_by_figure_then_name(tmp_path, capsys):
     assert order("total") == ["alpha", "beta", "gamma"]  # 5, 3, 1
     main(["--data", d, "status", "--json", "--sort", "current"], today=today)
     assert list(json.loads(capsys.readouterr().out)) == ["beta", "alpha", "gamma"]
+
+
+def test_notes_json_keeps_original_numbers_and_tags(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    main(["--data", d, "note", "first"], today=date(2026, 1, 5))
+    main(["--data", d, "note", "second ünï", "-t", "Python"], today=date(2026, 1, 6))
+    capsys.readouterr()
+    assert main(["--data", d, "notes", "--json", "-s", "second"], today=DAY) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out == [{"number": 2, "date": "2026-01-06", "text": "second ünï", "tags": ["python"]}]
+    # no match: still valid JSON, and no human-readable message mixed in
+    main(["--data", d, "notes", "--json", "-s", "zzz"], today=DAY)
+    assert json.loads(capsys.readouterr().out) == []
+    main(["--data", d, "notes", "--json"], today=DAY)
+    assert [n["tags"] for n in json.loads(capsys.readouterr().out)] == [[], ["python"]]
