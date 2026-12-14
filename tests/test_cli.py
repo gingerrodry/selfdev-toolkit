@@ -321,3 +321,25 @@ def test_notes_json_keeps_original_numbers_and_tags(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out) == []
     main(["--data", d, "notes", "--json"], today=DAY)
     assert [n["tags"] for n in json.loads(capsys.readouterr().out)] == [[], ["python"]]
+
+
+def test_monthly_json(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    today = date(2026, 2, 20)
+    for day in ("2026-02-01", "2026-02-02", "2026-02-03", "2026-02-04", "2026-01-31"):
+        main(["--data", d, "check", "run", "--date", day], today=today)
+    main(["--data", d, "note", "feb"], today=date(2026, 2, 10))
+    main(["--data", d, "note", "jan"], today=date(2026, 1, 10))
+    capsys.readouterr()
+    assert main(["--data", d, "monthly", "--json", "--month", "2026-02"], today=today) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "month": "2026-02",
+        "days": 28,
+        "habits": {"run": {"count": 4, "percent": 14}},
+        "notes": 1,
+    }
+    assert main(["--data", d, "monthly", "--json", "--month", "2026-13"], today=today) == 2
+    assert "--month must look like" in capsys.readouterr().err
+    # default month is the current one
+    main(["--data", d, "monthly", "--json"], today=today)
+    assert json.loads(capsys.readouterr().out)["month"] == "2026-02"

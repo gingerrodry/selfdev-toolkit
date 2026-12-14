@@ -58,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("new")
     mo = sub.add_parser("monthly", help="show check-ins for a calendar month")
     mo.add_argument("--month", help="YYYY-MM (default: current month)")
+    mo.add_argument("--json", action="store_true", help="machine-readable output")
     wk = sub.add_parser("weekly", help="show check-ins for the last 7 days")
     wk.add_argument("--json", action="store_true", help="machine-readable output")
 
@@ -297,6 +298,21 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             print("error: --month must look like 2026-11", file=sys.stderr)
             return 2
         summary = habits.monthly_summary(data, year, month)
+        if args.json:
+            month_notes = sum(
+                1 for n in data["notes"] if n["date"].startswith(f"{year:04d}-{month:02d}-")
+            )
+            report = {
+                "month": f"{year:04d}-{month:02d}",
+                "days": total,
+                "habits": {
+                    name: {"count": count, "percent": round(100 * count / total)}
+                    for name, count in sorted(summary.items())
+                },
+                "notes": month_notes,
+            }
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
         print(f"Report for {year:04d}-{month:02d} ({total} days)")
         if not summary:
             print("No habits yet. Try: selfdev check coding")

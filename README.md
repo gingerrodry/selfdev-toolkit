@@ -34,7 +34,7 @@ selfdev notes --since 2026-11-01 --until 2026-11-30   # notes in a date range
 selfdev note-edit 2 "new text"  # change a note (date and tags are kept)
 selfdev note-rm 2               # delete a note (numbers are positions in the full list)
 selfdev weekly                  # check-ins over the last 7 days
-selfdev monthly --month 2026-11 # per-habit monthly completion rate
+selfdev monthly --month 2026-11 # per-habit monthly completion rate (add --json)
 selfdev target coding 3         # weekly goal; shown in `weekly`
 selfdev rename coding dev      # rename a habit (history kept)
 selfdev remove dev              # delete a habit
@@ -106,6 +106,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] `selfdev monthly --json`
 - [x] `selfdev notes --json`
 - [x] Sort `status` by streak/total (`selfdev status --sort current|best|total`)
 - [x] Filter notes by date range (`selfdev notes --since/--until`)
