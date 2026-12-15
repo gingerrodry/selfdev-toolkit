@@ -106,6 +106,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] Clean error (no traceback) when `export -o` cannot write the file
 - [x] `selfdev monthly --json`
 - [x] `selfdev notes --json`
 - [x] Sort `status` by streak/total (`selfdev status --sort current|best|total`)

@@ -361,7 +361,11 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
     elif args.cmd == "export":
         text = csvio.to_csv(data) if args.format == "csv" else to_markdown(data, today)
         if args.output:
-            args.output.write_text(text, encoding="utf-8")
+            try:
+                args.output.write_text(text, encoding="utf-8")
+            except OSError as err:
+                print(f"error: cannot write {args.output}: {err.strerror}", file=sys.stderr)
+                return 2
             print(f"Exported to {args.output}")
         else:
             print(text, end="")

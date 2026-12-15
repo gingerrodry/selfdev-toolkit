@@ -343,3 +343,17 @@ def test_monthly_json(tmp_path, capsys):
     # default month is the current one
     main(["--data", d, "monthly", "--json"], today=today)
     assert json.loads(capsys.readouterr().out)["month"] == "2026-02"
+
+
+def test_export_to_unwritable_path_is_a_clean_error(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    main(["--data", d, "check", "run"], today=DAY)
+    capsys.readouterr()
+    bad = tmp_path / "missing-dir" / "out.md"
+    assert main(["--data", d, "export", "-o", str(bad)], today=DAY) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error: cannot write") and "missing-dir" in err
+    assert not bad.exists()
+    # the data file is untouched by a failed export
+    assert main(["--data", d, "status"], today=DAY) == 0
+    assert "run: current 1" in capsys.readouterr().out
