@@ -94,6 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("_habits", help=argparse.SUPPRESS)  # used by the completion scripts
     im = sub.add_parser("import", help="import check-ins from a CSV (habit,date)")
     im.add_argument("file", type=Path)
+    im.add_argument(
+        "--dry-run", action="store_true", help="show what would be imported without saving"
+    )
     return p
 
 
@@ -379,8 +382,12 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             print(f"error: {err}", file=sys.stderr)
             return 2
         added = csvio.import_rows(data, rows)
+        skipped = len(rows) - added
+        if args.dry_run:
+            print(f"Dry run: would import {added} new check-in(s), skip {skipped} existing.")
+            return 0
         store.save(path, data)
-        print(f"Imported {added} new check-in(s), skipped {len(rows) - added} existing.")
+        print(f"Imported {added} new check-in(s), skipped {skipped} existing.")
     elif args.cmd == "notes":
         shown = habits.search_notes(data, args.search) if args.search else data["notes"]
         if args.tag:

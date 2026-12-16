@@ -43,6 +43,7 @@ selfdev unarchive dev           # bring it back
 selfdev export -o report.md    # Markdown report (stdout if -o omitted)
 selfdev export -f csv -o c.csv # check-ins as CSV (habit,date)
 selfdev import c.csv           # merge check-ins from CSV; existing ones are skipped
+selfdev import c.csv --dry-run # preview the import without saving
 ```
 
 ### Shell completion
@@ -106,6 +107,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] `selfdev import --dry-run` to preview a CSV import
 - [x] Clean error (no traceback) when `export -o` cannot write the file
 - [x] `selfdev monthly --json`
 - [x] `selfdev notes --json`

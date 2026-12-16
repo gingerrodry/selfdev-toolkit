@@ -70,3 +70,24 @@ def test_cli_import_errors_do_not_modify_data(tmp_path, capsys):
     assert "invalid date" in capsys.readouterr().err
     assert not d.exists()
     assert main(["--data", str(d), "import", str(tmp_path / "missing.csv")], today=DAY) == 2
+
+
+def test_import_dry_run_reports_but_does_not_save(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    src = tmp_path / "in.csv"
+    src.write_text("habit,date\nrun,2026-01-01\nrun,2026-01-02\n", encoding="utf-8")
+    today = date(2026, 1, 10)
+    main(["--data", d, "check", "run", "--date", "2026-01-01"], today=today)
+    capsys.readouterr()
+    before = (tmp_path / "d.json").read_text(encoding="utf-8")
+    assert main(["--data", d, "import", str(src), "--dry-run"], today=today) == 0
+    assert "Dry run: would import 1 new check-in(s), skip 1 existing." in capsys.readouterr().out
+    assert (tmp_path / "d.json").read_text(encoding="utf-8") == before
+    assert not (tmp_path / "d.json.bak").exists()
+    # without the flag the same file really imports
+    main(["--data", d, "import", str(src)], today=today)
+    assert "Imported 1 new check-in(s)" in capsys.readouterr().out
+    # a dry run on a fresh data file does not create it
+    fresh = tmp_path / "fresh.json"
+    main(["--data", str(fresh), "import", str(src), "--dry-run"], today=today)
+    assert not fresh.exists()
