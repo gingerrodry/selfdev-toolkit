@@ -357,3 +357,21 @@ def test_export_to_unwritable_path_is_a_clean_error(tmp_path, capsys):
     # the data file is untouched by a failed export
     assert main(["--data", d, "status"], today=DAY) == 0
     assert "run: current 1" in capsys.readouterr().out
+
+
+def test_check_warns_about_a_likely_typo_but_still_records(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    main(["--data", d, "check", "meditation"], today=DAY)
+    capsys.readouterr()
+    assert main(["--data", d, "check", "meditaton"], today=DAY) == 0  # typo
+    cap = capsys.readouterr()
+    assert "Checked in 'meditaton'" in cap.out
+    assert "did you mean 'meditation'?" in cap.err
+    assert "selfdev remove 'meditaton'" in cap.err
+    # an existing habit, or a clearly different new one, gets no hint
+    main(["--data", d, "check", "meditation", "--date", "2026-01-09"], today=DAY)
+    main(["--data", d, "check", "swimming"], today=DAY)
+    assert capsys.readouterr().err == ""
+    # and the hint only appears once: the typo is a real habit now
+    main(["--data", d, "check", "meditaton", "--date", "2026-01-09"], today=DAY)
+    assert capsys.readouterr().err == ""

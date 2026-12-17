@@ -1,6 +1,7 @@
 """Habit tracking logic: check-ins and streak calculation."""
 from __future__ import annotations
 
+import difflib
 from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Any
@@ -266,6 +267,14 @@ def filter_by_dates(
             continue
         result.append(n)
     return result
+
+
+def similar_habit(data: Data, name: str) -> str | None:
+    """An existing habit whose name is close to `name` (likely a typo), else None."""
+    if name in data["habits"]:
+        return None
+    close = difflib.get_close_matches(name, sorted(data["habits"]), n=1, cutoff=0.8)
+    return close[0] if close else None
 
 
 def history_strip(data: Data, name: str, today: date, days: int = 30) -> str:

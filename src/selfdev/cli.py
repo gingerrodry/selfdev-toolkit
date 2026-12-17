@@ -168,6 +168,7 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             print("error: --date cannot be in the future", file=sys.stderr)
             return 2
         when = "today" if day == today else day.isoformat()
+        lookalike = habits.similar_habit(data, args.habit)
         already = "today" if day == today else f"on {when}"
         if habits.check_in(data, args.habit, day):
             store.save(path, data)
@@ -175,6 +176,12 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
                 data["habits"][args.habit], today, habits.frozen_days(data, args.habit)
             )
             print(f"Checked in '{args.habit}' for {when}. Streak: {streak} day(s)")
+            if lookalike:
+                print(
+                    f"note: '{args.habit}' is a new habit; did you mean '{lookalike}'? "
+                    f"Undo with: selfdev remove '{args.habit}'",
+                    file=sys.stderr,
+                )
         else:
             print(f"'{args.habit}' is already checked in {already}.")
     elif args.cmd == "due":
