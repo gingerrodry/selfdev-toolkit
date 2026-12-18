@@ -282,11 +282,12 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
         store.save(path, data)
         print(f"Target for '{args.habit}': {args.per_week}/week")
     elif args.cmd == "remove":
+        lost = len(data["habits"].get(args.habit, []))
         if not habits.remove_habit(data, args.habit):
             print(f"error: no such habit '{args.habit}'", file=sys.stderr)
             return 2
         store.save(path, data)
-        print(f"Removed '{args.habit}'.")
+        print(f"Removed '{args.habit}' and its {lost} check-in(s). Undo with: selfdev restore")
     elif args.cmd == "rename":
         try:
             habits.rename_habit(data, args.old, args.new)

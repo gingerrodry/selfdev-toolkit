@@ -375,3 +375,20 @@ def test_check_warns_about_a_likely_typo_but_still_records(tmp_path, capsys):
     # and the hint only appears once: the typo is a real habit now
     main(["--data", d, "check", "meditaton", "--date", "2026-01-09"], today=DAY)
     assert capsys.readouterr().err == ""
+
+
+def test_remove_reports_lost_checkins_and_restore_undoes_it(tmp_path, capsys):
+    d = str(tmp_path / "d.json")
+    for day in ("2026-01-08", "2026-01-09", "2026-01-10"):
+        main(["--data", d, "check", "run", "--date", day], today=DAY)
+    main(["--data", d, "check", "swim"], today=DAY)
+    capsys.readouterr()
+    assert main(["--data", d, "remove", "run"], today=DAY) == 0
+    out = capsys.readouterr().out
+    assert "Removed 'run' and its 3 check-in(s)." in out
+    assert "selfdev restore" in out
+    # the advertised undo really brings the habit back
+    assert main(["--data", d, "restore"], today=DAY) == 0
+    capsys.readouterr()
+    main(["--data", d, "status"], today=DAY)
+    assert "run: current 3" in capsys.readouterr().out

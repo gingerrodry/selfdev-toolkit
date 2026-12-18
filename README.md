@@ -107,6 +107,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] `remove` reports how many check-ins it deleted and points to `selfdev restore`
 - [x] Hint when `check` creates a habit whose name is close to an existing one (typo guard)
 - [x] `selfdev import --dry-run` to preview a CSV import
 - [x] Clean error (no traceback) when `export -o` cannot write the file
