@@ -274,6 +274,12 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
             icy = f" / frozen {len(frozen)}" if frozen else ""
             print(f"{name}: current {cur} / best {best} / total {len(days)}{icy}{mark}")
     elif args.cmd == "target":
+        if args.habit not in data["habits"]:
+            print(
+                f"error: no such habit '{args.habit}'. Create it first: selfdev check {args.habit}",
+                file=sys.stderr,
+            )
+            return 2
         try:
             habits.set_target(data, args.habit, args.per_week)
         except ValueError as err:

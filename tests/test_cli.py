@@ -55,6 +55,8 @@ def test_target_shown_in_weekly(tmp_path, capsys):
 
 
 def test_target_rejects_out_of_range(tmp_path, capsys):
+    run(tmp_path, "check", "coding")
+    capsys.readouterr()
     assert run(tmp_path, "target", "coding", "9") == 2
     assert "between 1 and 7" in capsys.readouterr().err
 
@@ -392,3 +394,10 @@ def test_remove_reports_lost_checkins_and_restore_undoes_it(tmp_path, capsys):
     capsys.readouterr()
     main(["--data", d, "status"], today=DAY)
     assert "run: current 3" in capsys.readouterr().out
+
+
+def test_target_for_unknown_habit_is_an_error_and_saves_nothing(tmp_path, capsys):
+    assert run(tmp_path, "target", "ghost", "3") == 2
+    err = capsys.readouterr().err
+    assert "no such habit 'ghost'" in err and "selfdev check ghost" in err
+    assert not (tmp_path / "d.json").exists()
