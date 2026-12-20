@@ -17,6 +17,10 @@ def check_in(data: Data, name: str, day: date) -> bool:
         return False
     days.append(iso)
     days.sort()
+    # a real check-in supersedes a freeze on the same day (e.g. after a backfill)
+    frozen: list[str] = data.get("freezes", {}).get(name, [])
+    if iso in frozen:
+        frozen.remove(iso)
     return True
 
 

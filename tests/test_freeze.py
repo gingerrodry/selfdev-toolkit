@@ -225,3 +225,19 @@ def test_markdown_export_has_frozen_column(tmp_path, capsys):
     assert "| Habit | Current | Best | Total | Frozen |" in out
     assert "| code | 2 | 2 | 2 | 1 |" in out
     assert "| plain | 1 | 1 | 1 | 0 |" in out
+
+
+def test_check_in_on_a_frozen_day_replaces_the_freeze():
+    from datetime import date
+
+    from selfdev import habits
+
+    data = {"habits": {"run": ["2026-01-01"]}, "freezes": {"run": ["2026-01-02", "2026-01-05"]}}
+    assert habits.check_in(data, "run", date(2026, 1, 2)) is True
+    assert data["freezes"]["run"] == ["2026-01-05"]  # only that day's freeze is dropped
+    assert data["habits"]["run"] == ["2026-01-01", "2026-01-02"]
+    # already checked in: nothing changes, the other freeze stays
+    assert habits.check_in(data, "run", date(2026, 1, 2)) is False
+    assert data["freezes"]["run"] == ["2026-01-05"]
+    # data files from before freezes existed have no such key
+    assert habits.check_in({"habits": {}}, "x", date(2026, 1, 2)) is True
