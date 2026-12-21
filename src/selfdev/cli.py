@@ -368,13 +368,16 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
         notes = [n for n in data["notes"] if (today - date.fromisoformat(n["date"])).days < 7]
         print(f"Notes this week: {len(notes)}")
     elif args.cmd == "note":
+        if not args.text.strip():
+            print("error: note text must not be empty", file=sys.stderr)
+            return 2
         note = {"date": today.isoformat(), "text": args.text}
         tags = habits.normalize_tags(args.tag)
         if tags:
             note["tags"] = tags
         data["notes"].append(note)
         store.save(path, data)
-        print("Note saved.")
+        print(f"Note saved (number {len(data['notes'])}).")
     elif args.cmd == "export":
         text = csvio.to_csv(data) if args.format == "csv" else to_markdown(data, today)
         if args.output:

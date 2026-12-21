@@ -401,3 +401,13 @@ def test_target_for_unknown_habit_is_an_error_and_saves_nothing(tmp_path, capsys
     err = capsys.readouterr().err
     assert "no such habit 'ghost'" in err and "selfdev check ghost" in err
     assert not (tmp_path / "d.json").exists()
+
+
+def test_note_rejects_blank_text_and_reports_its_number(tmp_path, capsys):
+    assert run(tmp_path, "note", "   ") == 2
+    assert "must not be empty" in capsys.readouterr().err
+    assert not (tmp_path / "d.json").exists()
+    run(tmp_path, "note", "first")
+    assert "Note saved (number 1)." in capsys.readouterr().out
+    run(tmp_path, "note", "second")
+    assert "Note saved (number 2)." in capsys.readouterr().out

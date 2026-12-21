@@ -107,6 +107,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
+- [x] `note` rejects blank text and prints the new note's number (for `note-edit`/`note-rm`)
 - [x] A check-in on a frozen day replaces the freeze (no double count in `status`)
 - [x] `target` rejects habits that do not exist instead of storing an orphan goal
 - [x] `remove` reports how many check-ins it deleted and points to `selfdev restore`
