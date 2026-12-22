@@ -411,3 +411,16 @@ def test_note_rejects_blank_text_and_reports_its_number(tmp_path, capsys):
     assert "Note saved (number 1)." in capsys.readouterr().out
     run(tmp_path, "note", "second")
     assert "Note saved (number 2)." in capsys.readouterr().out
+
+
+def test_blank_habit_names_are_rejected(tmp_path, capsys):
+    assert run(tmp_path, "check", "") == 2
+    assert run(tmp_path, "check", "   ") == 2
+    assert "must not be empty" in capsys.readouterr().err
+    assert not (tmp_path / "d.json").exists()
+    run(tmp_path, "check", "run")
+    capsys.readouterr()
+    assert run(tmp_path, "rename", "run", "  ") == 2
+    assert "must not be empty" in capsys.readouterr().err
+    run(tmp_path, "status")
+    assert capsys.readouterr().out.startswith("run: current 1")  # rename changed nothing

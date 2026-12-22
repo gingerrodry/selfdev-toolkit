@@ -188,6 +188,8 @@ def rename_habit(data: Data, old: str, new: str) -> None:
     """Rename a habit, carrying its history and target over."""
     if old not in data["habits"]:
         raise KeyError(old)
+    if not new.strip():
+        raise ValueError("habit name must not be empty")
     if new in data["habits"]:
         raise ValueError(f"habit '{new}' already exists")
     data["habits"][new] = data["habits"].pop(old)

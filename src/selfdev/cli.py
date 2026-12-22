@@ -153,6 +153,9 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
         for name in sorted(data["habits"]):
             print(name)
     elif args.cmd == "check":
+        if not args.habit.strip():
+            print("error: habit name must not be empty", file=sys.stderr)
+            return 2
         if args.habit in data["archived"]:
             print(
                 f"error: '{args.habit}' is archived. Run: selfdev unarchive {args.habit}",
