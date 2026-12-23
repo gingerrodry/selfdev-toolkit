@@ -1,6 +1,7 @@
 """JSON-file persistence for habits and learning notes."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -19,6 +20,10 @@ def default_path() -> Path:
 
 class DataFileError(Exception):
     """The data file exists but cannot be used. It is never modified in that case."""
+
+
+class SaveError(Exception):
+    """The data file could not be written. The previous version is still in place."""
 
 
 # top-level key -> required JSON type
@@ -86,13 +91,23 @@ def _backup(path: Path) -> None:
 
 
 def save(path: Path, data: Data) -> None:
-    """Write the data file atomically, keeping the previous version as `<name>.bak`."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _backup(path)
+    """Write the data file atomically, keeping the previous version as `<name>.bak`.
+
+    The new version is written out in full before the backup is touched, so a write that
+    fails (for example on a full disk) leaves both the data file and the backup as they
+    were. Raises SaveError in that case.
+    """
     tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
-    tmp.replace(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tmp.open("w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+        _backup(path)
+        tmp.replace(path)
+    except OSError as err:
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise SaveError(f"cannot write {path}: {err.strerror or err}") from err
 
 
 def restore(path: Path) -> Path:

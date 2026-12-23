@@ -121,6 +121,16 @@ def _sorted_habits(
 
 
 def main(argv: list[str] | None = None, today: date | None = None) -> int:
+    """Run one command and return its exit code (0 ok, 2 error)."""
+    try:
+        return _run(argv, today)
+    except store.SaveError as err:
+        print(f"error: {err}", file=sys.stderr)
+        print("Nothing was saved; your existing data is unchanged.", file=sys.stderr)
+        return 2
+
+
+def _run(argv: list[str] | None, today: date | None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     path = args.data or store.default_path()
