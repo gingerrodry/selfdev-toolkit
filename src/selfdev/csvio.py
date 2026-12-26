@@ -22,8 +22,11 @@ def to_csv(data: Data) -> str:
     return buf.getvalue()
 
 
-def parse_csv(text: str) -> list[tuple[str, str]]:
-    """Parse rows into (habit, iso_date). Raises ValueError naming the first bad line."""
+def parse_csv(text: str, *, today: date | None = None) -> list[tuple[str, str]]:
+    """Parse rows into (habit, iso_date). Raises ValueError naming the first bad line.
+
+    When `today` is given, dates after it are rejected, as `check --date` does.
+    """
     reader = csv.reader(io.StringIO(text, newline=""))
     rows = list(reader)
     if not rows or [c.strip().lower() for c in rows[0]] != HEADER:
@@ -35,10 +38,12 @@ def parse_csv(text: str) -> list[tuple[str, str]]:
         if len(row) != 2 or not row[0].strip():
             raise ValueError(f"line {lineno}: expected 'habit,date'")
         try:
-            iso = date.fromisoformat(row[1].strip()).isoformat()
+            day = date.fromisoformat(row[1].strip())
         except ValueError:
             raise ValueError(f"line {lineno}: invalid date '{row[1].strip()}'") from None
-        parsed.append((row[0].strip(), iso))
+        if today is not None and day > today:
+            raise ValueError(f"line {lineno}: date '{day.isoformat()}' is in the future")
+        parsed.append((row[0].strip(), day.isoformat()))
     return parsed
 
 

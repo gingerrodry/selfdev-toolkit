@@ -42,7 +42,8 @@ selfdev archive dev             # hide from reports, keep history (status --all 
 selfdev unarchive dev           # bring it back
 selfdev export -o report.md    # Markdown report (stdout if -o omitted)
 selfdev export -f csv -o c.csv # check-ins as CSV (habit,date)
-selfdev import c.csv           # merge check-ins from CSV; existing ones are skipped
+selfdev import c.csv           # merge check-ins from CSV; existing ones are skipped,
+                               # and a future date rejects the whole file
 selfdev import c.csv --dry-run # preview the import without saving
 ```
 
@@ -107,7 +108,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Habit-name completion for names containing spaces or slashes
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
-- [ ] `selfdev import` accepts dates in the future, which `check --date` rejects
+- [x] `selfdev import` rejects future dates, like `check --date`
 - [x] Clean error when the data file cannot be saved; data and `.bak` stay as they were
 - [x] Blank habit names are rejected by `check` and `rename`
 - [x] `note` rejects blank text and prints the new note's number (for `note-edit`/`note-rm`)

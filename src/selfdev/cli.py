@@ -404,7 +404,8 @@ def _run(argv: list[str] | None, today: date | None) -> int:
             print(text, end="")
     elif args.cmd == "import":
         try:
-            rows = csvio.parse_csv(args.file.read_text(encoding="utf-8-sig"))
+            text = args.file.read_text(encoding="utf-8-sig")
+            rows = csvio.parse_csv(text, today=today)
         except OSError as err:
             print(f"error: cannot read {args.file}: {err.strerror}", file=sys.stderr)
             return 2

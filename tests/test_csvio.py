@@ -91,3 +91,29 @@ def test_import_dry_run_reports_but_does_not_save(tmp_path, capsys):
     fresh = tmp_path / "fresh.json"
     main(["--data", str(fresh), "import", str(src), "--dry-run"], today=today)
     assert not fresh.exists()
+
+
+def test_parse_rejects_future_dates_when_today_is_given():
+    text = "habit,date\nrun,2026-01-10\nrun,2026-01-11\n"
+    with pytest.raises(ValueError, match="line 3: date '2026-01-11' is in the future"):
+        csvio.parse_csv(text, today=DAY)
+    # today itself is fine
+    assert csvio.parse_csv("habit,date\nrun,2026-01-10\n", today=DAY) == [("run", "2026-01-10")]
+
+
+@pytest.mark.parametrize("extra", [[], ["--dry-run"]])
+def test_cli_import_rejects_future_dates_without_changing_anything(tmp_path, capsys, extra):
+    data_file = tmp_path / "d.json"
+    src = tmp_path / "in.csv"
+    src.write_text("habit,date\nrun,2026-01-09\nrun,2027-05-01\n", encoding="utf-8")
+    main(["--data", str(data_file), "check", "swim"], today=DAY)
+    before = data_file.read_bytes()
+    capsys.readouterr()
+
+    assert main(["--data", str(data_file), "import", str(src), *extra], today=DAY) == 2
+
+    cap = capsys.readouterr()
+    assert "line 3: date '2027-05-01' is in the future" in cap.err
+    assert cap.out == ""
+    assert data_file.read_bytes() == before  # the valid first row is not imported either
+    assert not (tmp_path / "d.json.bak").exists()
