@@ -55,9 +55,9 @@ echo 'eval "$(selfdev completion zsh)"' >> ~/.zshrc     # zsh
 selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 ```
 
-Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). `--data FILE` completes file paths, and habit names are looked up in that same file when `--data` precedes the subcommand. The bash script is tested in real bash and the fish script in real fish; zsh relies on its bash-compatibility layer and is not tested.
+Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). `--data FILE` completes file paths, and habit names are looked up in that same file when `--data` precedes the subcommand. The bash script is tested in real bash; the fish script only gets a syntax check, and only where fish is installed (not in CI yet); zsh relies on its bash-compatibility layer and is not tested.
 
-Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON or the wrong structure), commands stop with a clear error and exit code 2 and never overwrite it, so you can fix it by hand. If a save fails (full disk, unwritable directory), the command says so, exits with code 2, and leaves both the data file and its backup as they were. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `selfdev restore`. Restoring swaps the two versions (the one it replaces becomes the new backup), so running it again undoes the restore; it also works when the data file itself is corrupt or missing, and refuses to use a backup that is itself unusable. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
+Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON, or a value of the wrong kind such as a date that is not `YYYY-MM-DD`), commands stop with an error naming the problem and exit code 2 and never overwrite it, so you can fix it by hand. If a save fails (full disk, unwritable directory), the command says so, exits with code 2, and leaves both the data file and its backup as they were. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `selfdev restore`. Restoring swaps the two versions (the one it replaces becomes the new backup), so running it again undoes the restore; it also works when the data file itself is corrupt or missing, and refuses to use a backup that is itself unusable. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
 
 ## Design
 
@@ -109,6 +109,9 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Backfill a forgotten day (`selfdev check --date YYYY-MM-DD`)
 - [x] Per-habit day-by-day strip (`selfdev history`)
 - [x] `selfdev import` rejects future dates, like `check --date`
+- [x] Check the values inside the data file, not just its top level (no traceback after a bad hand edit)
+- [ ] Markdown export: escape `|` in habit names and keep multi-line notes inside their list item
+- [ ] Run the fish completion test in CI (it is skipped there because fish is not installed)
 - [x] Clean error when the data file cannot be saved; data and `.bak` stay as they were
 - [x] Blank habit names are rejected by `check` and `rename`
 - [x] `note` rejects blank text and prints the new note's number (for `note-edit`/`note-rm`)

@@ -89,3 +89,54 @@ def test_fixing_the_file_restores_normal_operation(tmp_path, capsys):
     assert main(["--data", str(path), "check", "code"], today=DAY) == 0
     capsys.readouterr()
     assert json.loads(path.read_text(encoding="utf-8"))["habits"] == {"code": ["2026-01-10"]}
+
+
+# valid JSON with a wrong value somewhere inside, as a hand edit might leave it
+BAD_VALUES = {
+    "days are not a list": (b'{"habits": {"run": "2026-01-01"}}', "habits['run']"),
+    "day is a word": (b'{"habits": {"run": ["yesterday"]}}', "'yesterday'"),
+    "day is a number": (b'{"habits": {"run": [20260101]}}', "20260101"),
+    "day without dashes": (b'{"habits": {"run": ["20260101"]}}', "'20260101'"),
+    "freezes are not a list": (b'{"freezes": {"run": "2026-01-01"}}', "freezes['run']"),
+    "target is text": (b'{"targets": {"run": "3"}}', "targets['run']"),
+    "archived name is a number": (b'{"archived": [1]}', "'archived'"),
+    "note is text": (b'{"notes": ["hi"]}', "note 1"),
+    "note has no date": (b'{"notes": [{"text": "x"}]}', "note 1"),
+    "note has no text": (b'{"notes": [{"date": "2026-01-01"}]}', "note 1"),
+    "tags are text": (b'{"notes": [{"date": "2026-01-01", "text": "x", "tags": "py"}]}', "note 1"),
+}
+
+
+@pytest.mark.parametrize(("raw", "where"), BAD_VALUES.values(), ids=BAD_VALUES.keys())
+def test_load_names_the_bad_value(tmp_path, raw, where):
+    path = tmp_path / "data.json"
+    path.write_bytes(raw)
+    with pytest.raises(store.DataFileError) as info:
+        store.load(path)
+    assert str(path) in str(info.value) and where in str(info.value)
+
+
+@pytest.mark.parametrize("argv", [["status"], ["weekly"], ["check", "swim"], ["note", "hi"]])
+def test_commands_stop_on_a_bad_value_without_touching_the_file(tmp_path, capsys, argv):
+    path = tmp_path / "data.json"
+    path.write_bytes(b'{"habits": {"run": ["yesterday"]}}')
+    assert main(["--data", str(path), *argv], today=DAY) == 2
+    cap = capsys.readouterr()
+    assert cap.out == "" and "left untouched" in cap.err
+    assert path.read_bytes() == b'{"habits": {"run": ["yesterday"]}}'
+    assert list(tmp_path.iterdir()) == [path]  # no backup or temp file either
+
+
+def test_odd_values_that_older_releases_could_write_still_load(tmp_path):
+    """Blank names and notes, future dates and goals for unknown habits were accepted."""
+    content = {
+        "habits": {"": ["2026-01-01"], "  ": [], "run": ["2030-01-01"]},
+        "notes": [{"date": "2026-01-01", "text": "   "}],
+        "targets": {"ghost": 3},
+        "archived": ["gone"],
+        "freezes": {"run": []},
+    }
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps(content), encoding="utf-8")
+    assert store.load(path) == content
+    assert main(["--data", str(path), "status"], today=DAY) == 0

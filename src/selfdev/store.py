@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import shutil
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,48 @@ _SHAPE: dict[str, type] = {
 }
 
 
+def _is_date(value: object) -> bool:
+    """True for a YYYY-MM-DD string, the only form any release has written."""
+    if not isinstance(value, str):
+        return False
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def _bad_value(data: Data) -> str | None:
+    """Describe the first value the commands could not work with, or return None.
+
+    Only types and date formats are checked. Rules that earlier releases did not
+    enforce (blank names, future dates, goals for unknown habits) are deliberately
+    left alone, so a file written by this tool is never refused.
+    """
+    for key in ("habits", "freezes"):
+        for name, days in data[key].items():
+            if not isinstance(days, list):
+                return f"{key}[{name!r}] must be a list of dates"
+            for day in days:
+                if not _is_date(day):
+                    return f"{key}[{name!r}]: {day!r} is not a YYYY-MM-DD date"
+    for name, goal in data["targets"].items():
+        if type(goal) is not int:
+            return f"targets[{name!r}] must be a whole number"
+    if not all(isinstance(name, str) for name in data["archived"]):
+        return "'archived' must contain only habit names"
+    for number, note in enumerate(data["notes"], start=1):
+        if not (
+            isinstance(note, dict)
+            and _is_date(note.get("date"))
+            and isinstance(note.get("text"), str)
+        ):
+            return f"note {number} needs a 'date' (YYYY-MM-DD) and a 'text'"
+        tags = note.get("tags", [])
+        if not (isinstance(tags, list) and all(isinstance(tag, str) for tag in tags)):
+            return f"note {number}: 'tags' must be a list of words"
+    return None
+
+
 def load(path: Path) -> Data:
     """Read the data file, filling in keys added by newer releases.
 
@@ -65,6 +108,9 @@ def load(path: Path) -> Data:
     data.setdefault("targets", {})
     data.setdefault("archived", [])
     data.setdefault("freezes", {})
+    problem = _bad_value(data)
+    if problem:
+        raise DataFileError(f"{path}: {problem}")
     return data
 
 
