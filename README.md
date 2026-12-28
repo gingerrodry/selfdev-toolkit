@@ -110,7 +110,7 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Per-habit day-by-day strip (`selfdev history`)
 - [x] `selfdev import` rejects future dates, like `check --date`
 - [x] Check the values inside the data file, not just its top level (no traceback after a bad hand edit)
-- [ ] Markdown export: escape `|` in habit names and keep multi-line notes inside their list item
+- [x] Markdown export: escape `|` in habit names and keep multi-line notes inside their list item
 - [ ] Run the fish completion test in CI (it is skipped there because fish is not installed)
 - [x] Clean error when the data file cannot be saved; data and `.bak` stay as they were
 - [x] Blank habit names are rejected by `check` and `rename`
