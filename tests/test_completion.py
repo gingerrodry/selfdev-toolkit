@@ -1,6 +1,10 @@
+import os
+import shlex
 import shutil
 import subprocess
+import sys
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -8,6 +12,11 @@ from selfdev import completion
 from selfdev.cli import build_parser, main
 
 DAY = date(2026, 1, 10)
+
+# CI installs fish, so there a missing fish is a failure rather than a silent skip
+needs_fish = pytest.mark.skipif(
+    shutil.which("fish") is None and not os.environ.get("CI"), reason="fish not available"
+)
 
 # every public subcommand (update when adding a command)
 PUBLIC_COMMANDS = {
@@ -127,7 +136,7 @@ def test_fish_quotes_apostrophes():
     assert completion._fish_quote("it's") == "'it\\'s'"
 
 
-@pytest.mark.skipif(shutil.which("fish") is None, reason="fish not available")
+@needs_fish
 def test_fish_script_parses(tmp_path):
     script = tmp_path / "selfdev.fish"
     script.write_text(completion.generate(build_parser(), "fish"), encoding="utf-8")
@@ -172,3 +181,41 @@ def test_data_option_completes_paths_and_is_passed_to_habit_lookup(tmp_path):
 def test_fish_data_option_offers_files():
     script = completion.generate(build_parser(), "fish")
     assert "complete -c selfdev -l data -r -d" in script
+
+
+@needs_fish
+def test_generated_script_completes_in_real_fish(tmp_path):
+    script = tmp_path / "selfdev.fish"
+    script.write_text(completion.generate(build_parser(), "fish"), encoding="utf-8")
+    data = tmp_path / "data.json"
+    for habit in ("alpha", "beta", "deep work"):
+        main(["--data", str(data), "check", habit], today=DAY)
+    # a `selfdev` on PATH that runs this source tree, so the habit lookup is the real one
+    launcher = tmp_path / "selfdev"
+    launcher.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m selfdev.cli "$@"\n', "utf-8")
+    launcher.chmod(0o755)
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),  # keep the developer's own fish files out of it
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "PYTHONPATH": str(Path(completion.__file__).resolve().parents[1]),
+        "SELFDEV_DATA": str(data),
+    }
+
+    def complete(line: str) -> list[str]:
+        """What pressing Tab at the end of `line` would offer."""
+        cmd = f"source {shlex.quote(str(script))}; complete -C {shlex.quote(line)}"
+        out = subprocess.run(
+            ["fish", "--no-config", "-c", cmd],
+            cwd=tmp_path, env=env, capture_output=True, text=True, check=True,
+        )
+        assert out.stderr == ""
+        return sorted(row.split("\t")[0] for row in out.stdout.splitlines())
+
+    assert complete("selfdev wee") == ["weekly"]
+    assert complete("selfdev status --j") == ["--json"]
+    assert complete("selfdev check ") == ["alpha", "beta", "deep work"]
+    assert complete("selfdev rename b") == ["beta"]
+    assert complete("selfdev completion ") == ["bash", "fish", "zsh"]
+    assert complete("selfdev note ") == []  # free text: neither habits nor file names
+    assert "data.json" in complete("selfdev --data ")
