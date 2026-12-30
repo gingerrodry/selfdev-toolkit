@@ -26,6 +26,16 @@ def _takes_habit(sub: argparse.ArgumentParser) -> bool:
     return bool(positionals) and positionals[0] in HABIT_ARGS
 
 
+# zsh completes paths better than its bash emulation does (~/, quoting, directories)
+_ZSH_FILES = """_selfdev_zsh() {
+  if [[ ${words[CURRENT-1]} == --data ]]; then _files
+  else _bash_complete -F _selfdev
+  fi
+}
+compdef _selfdev_zsh selfdev
+"""
+
+
 def _fish_quote(text: str) -> str:
     return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
@@ -95,19 +105,23 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
     )
     habit_cmds = "|".join(sorted(n for n, s in subs.items() if _takes_habit(s)))
     prelude = "autoload -U +X bashcompinit && bashcompinit\n" if shell == "zsh" else ""
+    epilogue = _ZSH_FILES if shell == "zsh" else ""
     global_opts = " ".join(
         o for a in parser._actions for o in a.option_strings if o not in ("-h", "--help")
     )
     return f"""{prelude}_selfdev() {{
-  local cur cmd opts names data="" i pos=0
+  local cur cmd opts data="" i pos=0 name head found
   cur="${{COMP_WORDS[COMP_CWORD]}}"
   # value of --data: offer file names (directories get a trailing slash)
   if [ "$COMP_CWORD" -ge 2 ] && [ "${{COMP_WORDS[COMP_CWORD-1]}}" = "--data" ]; then
     local IFS=$'\\n'
     COMPREPLY=($(compgen -f -- "$cur"))
     for i in "${{!COMPREPLY[@]}}"; do
-      [ -d "${{COMPREPLY[$i]}}" ] && COMPREPLY[$i]="${{COMPREPLY[$i]}}/"
-      COMPREPLY[$i]=$(printf '%q' "${{COMPREPLY[$i]}}")
+      name="${{COMPREPLY[$i]}}"
+      head=""  # a leading ~/ stays unquoted, or it would not mean the home directory
+      case "$name" in "~/"?*) head="~/"; name="${{name#??}}";; esac
+      [ -d "${{head:+$HOME/}}$name" ] && name="$name/"
+      COMPREPLY[$i]="$head$(printf '%q' "$name")"
     done
     compopt -o nospace 2>/dev/null
     return
@@ -141,15 +155,23 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
   case "$cmd" in
     {habit_cmds})
       if [ "$COMP_CWORD" -eq $((pos + 1)) ]; then
-        local IFS=$'\\n'
         cur="${{cur//\\\\/}}"
-        names="$(selfdev ${{data:+--data "$data"}} _habits 2>/dev/null)"
-        COMPREPLY=($(compgen -W "$names" -- "$cur"))
-        for i in "${{!COMPREPLY[@]}}"; do
-          COMPREPLY[$i]=$(printf '%q' "${{COMPREPLY[$i]}}")
-        done
+        # --data as typed: drop the escapes and let a leading ~/ mean the home directory
+        data="${{data//\\\\/}}"
+        case "$data" in "~/"*) data="$HOME/${{data#??}}";; esac
+        # Habit names are data, so match them by hand: `compgen -W` would run any
+        # $(...) inside them.
+        found=()
+        while IFS= read -r name; do
+          case "$name" in "$cur"*) found+=("$(printf '%q' "$name")");; esac
+        done < <(
+          if [ -n "$data" ]; then selfdev --data "$data" _habits
+          else selfdev _habits
+          fi 2>/dev/null
+        )
+        COMPREPLY=("${{found[@]}}")
       fi;;
   esac
 }}
 complete -F _selfdev selfdev
-"""
+{epilogue}"""

@@ -55,7 +55,9 @@ echo 'eval "$(selfdev completion zsh)"' >> ~/.zshrc     # zsh
 selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 ```
 
-Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). `--data FILE` completes file paths, and in bash and zsh habit names are looked up in that same file when `--data` precedes the subcommand (fish does not do this yet, and does not complete the subcommand after `--data FILE`). The bash and fish scripts are tested in real bash and real fish (CI installs fish); zsh relies on its bash-compatibility layer and is not tested.
+Completes subcommands, options, and existing habit names (names with spaces are shell-escaped). `--data FILE` completes file paths, and in bash and zsh habit names are looked up in that same file when `--data` precedes the subcommand (fish does not do this yet, and does not complete the subcommand after `--data FILE`). The scripts are tested in real bash, zsh and fish (CI installs zsh and fish).
+
+**If you installed bash completion before 2026-12-30, update:** pressing Tab could run a command hidden in a habit name (such as `$(...)` in an imported CSV). Update selfdev and open a new shell (with the `eval` line above the script is regenerated); if you saved the script to a file, generate it again.
 
 Data lives in `~/.selfdev/data.json`. If that file is corrupt (invalid JSON, or a value of the wrong kind such as a date that is not `YYYY-MM-DD`), commands stop with an error naming the problem and exit code 2 and never overwrite it, so you can fix it by hand. If a save fails (full disk, unwritable directory), the command says so, exits with code 2, and leaves both the data file and its backup as they were. Before every write, the previous version is kept as `data.json.bak` (one generation, best effort), so a mistake such as removing the wrong habit can be undone with `selfdev restore`. Restoring swaps the two versions (the one it replaces becomes the new backup), so running it again undoes the restore; it also works when the data file itself is corrupt or missing, and refuses to use a backup that is itself unusable. Override with `--data PATH` or the `SELFDEV_DATA` environment variable.
 
@@ -112,7 +114,8 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Check the values inside the data file, not just its top level (no traceback after a bad hand edit)
 - [x] Markdown export: escape `|` in habit names and keep multi-line notes inside their list item
 - [x] Run the fish completion tests in CI, checking what Tab actually offers
-- [ ] Completion: offer file names for `import FILE` (bash and fish) and `export -o` (bash)
+- [x] Completion never runs code from a habit name; zsh completion and the bash `--data` habit lookup, which did not work, are fixed
+- [ ] Completion: offer file names for `import FILE` (bash, zsh and fish) and `export -o` (bash and zsh)
 - [ ] Fish completion: respect `--data FILE` (complete the subcommand after it, take habit names from that file)
 - [x] Clean error when the data file cannot be saved; data and `.bak` stay as they were
 - [x] Blank habit names are rejected by `check` and `rename`
