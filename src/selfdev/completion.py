@@ -26,14 +26,45 @@ def _takes_habit(sub: argparse.ArgumentParser) -> bool:
     return bool(positionals) and positionals[0] in HABIT_ARGS
 
 
-# zsh completes paths better than its bash emulation does (~/, quoting, directories)
-_ZSH_FILES = """_selfdev_zsh() {
-  if [[ ${words[CURRENT-1]} == --data ]]; then _files
-  else _bash_complete -F _selfdev
-  fi
-}
+def _zsh_wrapper(path_values: str, path_commands: str) -> str:
+    """Let zsh complete paths itself: it handles ~/, quoting and directories better
+    than its bash emulation does. Everything else goes through the bash function."""
+    return f"""_selfdev_zsh() {{
+  local cmd i
+  for ((i = 2; i < CURRENT; i++)); do
+    case ${{words[i]}} in
+      --data) ((i++));;
+      -*) ;;
+      *) cmd=${{words[i]}}; break;;
+    esac
+  done
+  case "$cmd:${{words[CURRENT-1]}}" in
+    *:--data|{path_values}) _files; return;;
+  esac
+  case "$cmd" in
+    {path_commands}) [[ ${{words[CURRENT]}} != -* ]] && {{ _files; return; }};;
+  esac
+  _bash_complete -F _selfdev
+}}
 compdef _selfdev_zsh selfdev
 """
+
+
+def _takes_path(sub: argparse.ArgumentParser) -> bool:
+    positionals = [a for a in sub._actions if not a.option_strings]
+    return bool(positionals) and positionals[0].type is Path
+
+
+def _path_patterns(subs: dict[str, argparse.ArgumentParser]) -> tuple[str, str]:
+    """Shell `case` patterns for file arguments: `command:option`, and whole commands."""
+    values = [
+        f"{name}:{option}"
+        for name, sub in sorted(subs.items())
+        for action in sub._actions
+        if action.type is Path
+        for option in action.option_strings
+    ]
+    return "|".join(values), "|".join(sorted(n for n, s in subs.items() if _takes_path(s)))
 
 
 def _fish_quote(text: str) -> str:
@@ -82,6 +113,8 @@ def _generate_fish(
                 lines.append(f"complete -c selfdev {cond} {flags}{needs_value}{values}{desc}")
             elif action.choices:
                 lines.append(f"complete -c selfdev {cond} -a '{' '.join(action.choices)}'")
+            elif action.type is Path:
+                lines.append(f"complete -c selfdev {cond} -F")
     habit_cmds = " ".join(sorted(n for n, s in subs.items() if _takes_habit(s)))
     lines.append(
         f"complete -c selfdev -n '__fish_seen_subcommand_from {habit_cmds}'"
@@ -105,25 +138,29 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
     )
     habit_cmds = "|".join(sorted(n for n, s in subs.items() if _takes_habit(s)))
     prelude = "autoload -U +X bashcompinit && bashcompinit\n" if shell == "zsh" else ""
-    epilogue = _ZSH_FILES if shell == "zsh" else ""
+    path_values, path_commands = _path_patterns(subs)
+    epilogue = _zsh_wrapper(path_values, path_commands) if shell == "zsh" else ""
     global_opts = " ".join(
         o for a in parser._actions for o in a.option_strings if o not in ("-h", "--help")
     )
-    return f"""{prelude}_selfdev() {{
-  local cur cmd opts data="" i pos=0 name head found
+    return f"""{prelude}_selfdev_paths() {{  # file names (directories get a trailing slash)
+  local IFS=$'\\n' i name head
+  COMPREPLY=($(compgen -f -- "$1"))
+  for i in "${{!COMPREPLY[@]}}"; do
+    name="${{COMPREPLY[$i]}}"
+    head=""  # a leading ~/ stays unquoted, or it would not mean the home directory
+    case "$name" in "~/"?*) head="~/"; name="${{name#??}}";; esac
+    [ -d "${{head:+$HOME/}}$name" ] && name="$name/"
+    COMPREPLY[$i]="$head$(printf '%q' "$name")"
+  done
+  compopt -o nospace 2>/dev/null
+}}
+_selfdev() {{
+  local cur cmd opts data="" i pos=0 name found
   cur="${{COMP_WORDS[COMP_CWORD]}}"
-  # value of --data: offer file names (directories get a trailing slash)
+  # value of --data
   if [ "$COMP_CWORD" -ge 2 ] && [ "${{COMP_WORDS[COMP_CWORD-1]}}" = "--data" ]; then
-    local IFS=$'\\n'
-    COMPREPLY=($(compgen -f -- "$cur"))
-    for i in "${{!COMPREPLY[@]}}"; do
-      name="${{COMPREPLY[$i]}}"
-      head=""  # a leading ~/ stays unquoted, or it would not mean the home directory
-      case "$name" in "~/"?*) head="~/"; name="${{name#??}}";; esac
-      [ -d "${{head:+$HOME/}}$name" ] && name="$name/"
-      COMPREPLY[$i]="$head$(printf '%q' "$name")"
-    done
-    compopt -o nospace 2>/dev/null
+    _selfdev_paths "$cur"
     return
   fi
   # the subcommand is the first word that is not a global option (or its value)
@@ -152,7 +189,11 @@ def generate(parser: argparse.ArgumentParser, shell: str) -> str:
     COMPREPLY=($(compgen -W "$opts" -- "$cur"))
     return
   fi
+  case "$cmd:${{COMP_WORDS[COMP_CWORD-1]}}" in
+    {path_values}) _selfdev_paths "$cur"; return;;
+  esac
   case "$cmd" in
+    {path_commands}) _selfdev_paths "$cur";;
     {habit_cmds})
       if [ "$COMP_CWORD" -eq $((pos + 1)) ]; then
         cur="${{cur//\\\\/}}"

@@ -223,6 +223,10 @@ def test_generated_script_completes_in_real_fish(tmp_path):
     assert complete("selfdev completion ") == ["bash", "fish", "zsh"]
     assert complete("selfdev note ") == []  # free text: neither habits nor file names
     assert "data.json" in complete("selfdev --data ")
+    (tmp_path / "report.csv").touch()
+    assert "report.csv" in complete("selfdev import ")
+    assert "report.csv" in complete("selfdev import --dry-run rep")
+    assert "report.csv" in complete("selfdev export -o ")
 
 
 # --- pressing Tab in a real interactive shell --------------------------------------------
@@ -314,3 +318,34 @@ def test_tab_completes_data_file_paths(shell, tmp_path):
     home_file = str(tmp_path / "mydata.json")
     assert press_tab(shell, tmp_path, [], "selfdev --data ~/my") == ["--data", home_file]
     assert press_tab(shell, tmp_path, [], "selfdev --data ./my") == ["--data", "./mydata.json"]
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "selfdev import",
+        "selfdev import --dry-run",
+        "selfdev export -o",
+        "selfdev export -f csv --output",
+        "selfdev --data x.json import",
+        "selfdev --data x.json export -o",
+    ],
+)
+def test_tab_completes_files_for_commands_that_take_one(shell, tmp_path, typed):
+    (tmp_path / "report.csv").touch()
+    received = press_tab(shell, tmp_path, ["rep"], f"{typed} rep")
+    assert received == [*typed.split()[1:], "report.csv"]
+
+
+def test_tab_keeps_home_paths_and_leaves_free_text_alone(shell, tmp_path):
+    (tmp_path / "report.csv").touch()
+    words = press_tab(shell, tmp_path, [], "selfdev export -o ~/rep")
+    assert words == ["export", "-o", str(tmp_path / "report.csv")]
+    # a directory gets no space after it, so typing on stays inside it
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "inner.md").touch()
+    words = press_tab(shell, tmp_path, [], "selfdev export -o su", then="in\t\r")
+    assert words == ["export", "-o", "sub/inner.md"]
+    # not file arguments: a note's text, and the word after a flag that is not -o
+    assert press_tab(shell, tmp_path, [], "selfdev note rep") == ["note", "rep"]
+    assert press_tab(shell, tmp_path, [], "selfdev export -f rep") == ["export", "-f", "rep"]
