@@ -130,10 +130,10 @@ def test_fish_script_has_commands_options_and_habit_lookup():
     assert "from status' -l json -d" in script and "from status' -l json -r" not in script
     assert "from completion' -a 'bash zsh fish'" in script
     # habit names come from the same hidden command as bash/zsh
-    seen = next(ln for ln in script.splitlines() if "(selfdev _habits" in ln)
+    seen = next(ln for ln in script.splitlines() if "(__selfdev_habits)" in ln)
     listed = seen.split("__fish_seen_subcommand_from ")[1].split("'")[0].split()
     assert set(listed) == HABIT_COMMANDS
-    assert "(selfdev _habits 2>/dev/null)" in script
+    assert "selfdev _habits 2>/dev/null" in script
 
 
 def test_fish_quotes_apostrophes():
@@ -187,8 +187,9 @@ def test_fish_data_option_offers_files():
     assert "complete -c selfdev -l data -r -d" in script
 
 
-@needs_fish
-def test_generated_script_completes_in_real_fish(tmp_path):
+@pytest.fixture
+def fish_tab(tmp_path):
+    """What pressing Tab offers in real fish; the default data file has three habits."""
     script = tmp_path / "selfdev.fish"
     script.write_text(completion.generate(build_parser(), "fish"), encoding="utf-8")
     data = tmp_path / "data.json"
@@ -216,6 +217,12 @@ def test_generated_script_completes_in_real_fish(tmp_path):
         assert out.stderr == ""
         return sorted(row.split("\t")[0] for row in out.stdout.splitlines())
 
+    return complete
+
+
+@needs_fish
+def test_generated_script_completes_in_real_fish(fish_tab, tmp_path):
+    complete = fish_tab
     assert complete("selfdev wee") == ["weekly"]
     assert complete("selfdev status --j") == ["--json"]
     assert complete("selfdev check ") == ["alpha", "beta", "deep work"]
@@ -227,6 +234,19 @@ def test_generated_script_completes_in_real_fish(tmp_path):
     assert "report.csv" in complete("selfdev import ")
     assert "report.csv" in complete("selfdev import --dry-run rep")
     assert "report.csv" in complete("selfdev export -o ")
+
+
+@needs_fish
+def test_fish_completion_follows_the_data_option(fish_tab, tmp_path):
+    for name in ("work.json", "my data.json"):
+        main(["--data", str(tmp_path / name), "check", "standup"], today=DAY)
+    # `in`: fish 4 also offers looser matches such as --json here
+    assert "--sort" in fish_tab("selfdev --data work.json status --so")
+    assert fish_tab("selfdev --data work.json status ") == []  # it already has its command
+    quoted, home = '--data "my data.json"', "--data ~/work.json"
+    for data in ("--data work.json", "--data=work.json", home, quoted):
+        assert fish_tab(f"selfdev {data} ch") == ["check"], data
+        assert fish_tab(f"selfdev {data} check ") == ["standup"], data
 
 
 # --- pressing Tab in a real interactive shell --------------------------------------------

@@ -78,11 +78,41 @@ def _subcommand_help(parser: argparse.ArgumentParser) -> dict[str, str]:
     return {}
 
 
+_FISH_HELPERS = """\
+function __selfdev_needs_command  # __fish_use_subcommand would take the --data value for one
+    set -l words (commandline -opc)
+    set -e words[1]
+    while set -q words[1]
+        switch $words[1]
+            case '--data'
+                set -e words[1]
+            case '-*'
+            case '*'
+                return 1
+        end
+        set -e words[1]
+    end
+    return 0
+end
+function __selfdev_habits  # from the data file the command line points at
+    set -l words (commandline -opc)
+    set -l data (string replace -f -r '^--data=' '' -- $words)
+    if set -l at (contains -i -- --data $words)
+        set data $words[(math $at + 1)]
+    end
+    if set -q data[1]
+        selfdev --data (string replace -r '^~/' "$HOME/" -- $data[-1]) _habits 2>/dev/null
+    else
+        selfdev _habits 2>/dev/null
+    end
+end"""
+
+
 def _generate_fish(
     parser: argparse.ArgumentParser, subs: dict[str, argparse.ArgumentParser]
 ) -> str:
     helps = _subcommand_help(parser)
-    lines = ["complete -c selfdev -f"]
+    lines = ["complete -c selfdev -f", _FISH_HELPERS]
     for action in parser._actions:
         if action.option_strings and "-h" not in action.option_strings and action.nargs != 0:
             flags = " ".join(f"-l {o[2:]}" for o in action.option_strings if o.startswith("--"))
@@ -91,7 +121,8 @@ def _generate_fish(
             lines.append(f"complete -c selfdev {flags}{kind}{desc}")
     for name in sorted(subs):
         lines.append(
-            f"complete -c selfdev -n __fish_use_subcommand -a {name} -d {_fish_quote(helps[name])}"
+            f"complete -c selfdev -n __selfdev_needs_command -a {name}"
+            f" -d {_fish_quote(helps[name])}"
         )
     for name, sub in sorted(subs.items()):
         cond = f"-n '__fish_seen_subcommand_from {name}'"
@@ -118,7 +149,7 @@ def _generate_fish(
     habit_cmds = " ".join(sorted(n for n, s in subs.items() if _takes_habit(s)))
     lines.append(
         f"complete -c selfdev -n '__fish_seen_subcommand_from {habit_cmds}'"
-        " -a '(selfdev _habits 2>/dev/null)'"
+        " -a '(__selfdev_habits)'"
     )
     return "\n".join(lines) + "\n"
 

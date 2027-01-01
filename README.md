@@ -55,7 +55,7 @@ echo 'eval "$(selfdev completion zsh)"' >> ~/.zshrc     # zsh
 selfdev completion fish > ~/.config/fish/completions/selfdev.fish   # fish
 ```
 
-Completes subcommands, options, existing habit names (names with spaces are shell-escaped), and file names for `--data`, `export -o` and `import`. In bash and zsh, habit names are looked up in the `--data` file when it precedes the subcommand (fish does not do this yet, and does not complete the subcommand after `--data FILE`). The scripts are tested in real bash, zsh and fish (CI installs zsh and fish).
+Completes subcommands, options, existing habit names (names with spaces are shell-escaped), and file names for `--data`, `export -o` and `import`. Habit names are looked up in the `--data` file when it precedes the subcommand (bash and zsh understand `--data FILE`, not yet `--data=FILE`). The scripts are tested in real bash, zsh and fish (CI installs zsh and fish).
 
 **If you installed bash completion before 2026-12-30, update:** pressing Tab could run a command hidden in a habit name (such as `$(...)` in an imported CSV). Update selfdev and open a new shell (with the `eval` line above the script is regenerated); if you saved the script to a file, generate it again.
 
@@ -117,7 +117,8 @@ CI runs ruff, mypy (strict) and the tests on Python 3.10 and 3.12.
 - [x] Completion never runs code from a habit name; zsh completion and the bash `--data` habit lookup, which did not work, are fixed
 - [x] Completion offers file names for `import FILE` and `export -o`
 - [ ] Completion (bash and zsh): offer the choices of `completion`, `export -f` and `status --sort`, as fish does
-- [ ] Fish completion: respect `--data FILE` (complete the subcommand after it, take habit names from that file)
+- [x] Fish completion: respect `--data FILE` (complete the subcommand after it, take habit names from that file)
+- [ ] Completion (bash and zsh): understand the `--data=FILE` spelling
 - [x] Clean error when the data file cannot be saved; data and `.bak` stay as they were
 - [x] Blank habit names are rejected by `check` and `rename`
 - [x] `note` rejects blank text and prints the new note's number (for `note-edit`/`note-rm`)
